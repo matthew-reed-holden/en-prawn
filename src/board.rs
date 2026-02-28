@@ -49,7 +49,7 @@ pub struct Position {
 pub const CASTLE_WK: u8 = 0b0001;
 pub const CASTLE_WQ: u8 = 0b0010;
 pub const CASTLE_BK: u8 = 0b0100;
-pub const CATCLE_BQ: u8 = 0b1000;
+pub const CASTLE_BQ: u8 = 0b1000;
 
 // FEN Notation
 // rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1
@@ -62,6 +62,41 @@ pub const CATCLE_BQ: u8 = 0b1000;
 // 5. **Halfmove clock**
 // 6. **Fullmove number
 
+impl Position {
+    pub const STARTPOS: &'static str = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+
+    pub fn start_pos() -> Self {
+        Self::STARTPOS.parse().expect("startpos is always valid")
+    }
+
+    // Find the king's square for the given color
+    pub fn king_square(&self, color: Color) -> Option<Square> {
+        let king = Piece::new(color, PieceType::King);
+        self.squares
+            .iter()
+            .position(|&s| s == Some(king))
+            .map(|i| Square::from(i as u8))
+    }
+
+    // Pretty-print the board to stdout (useful for debugging).
+    pub fn debug_print(&self) {
+        println!("  a b c d e f g h");
+        for rank in (0..8u8).rev() {
+            print!("{} ", rank + 1);
+            for file in 0..8u8 {
+                let sq = Square::new(rank, file);
+                match self.squares[usize::from(sq)] {
+                    Some(p) => print!("{} ", p.to_char()),
+                    None => print!(". "),
+                }
+            }
+            println!();
+        }
+        println!();
+        println!("FEN: {}", self); // uses our Display impl
+    }
+}
+
 impl std::str::FromStr for Position {
     type Err = String;
 
@@ -72,14 +107,46 @@ impl std::str::FromStr for Position {
         }
 
         let mut squares = [None; 64];
-    }
-}
 
-impl Position {
-    pub const STARTPOS: &'static str = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
-    pub fn start_pos() -> Self {
-        Position::STARTPOS
-            .parse()
-            .expect("startpos is always valid")
+        // Field 1: piece placement. FEN starts ar rank 8 and descends
+        let mut rank: i8 = 7;
+        let mut file: i8 = 0;
+        for ch in parts[0].chars() {
+            match ch {
+                '/' => {
+                    rank -= 1;
+                    file = 0;
+                }
+                '1'..='8' => {
+                    file += (ch as i8) - ('0' as i8);
+                }
+                _ => {
+                    let sq = Square::new(rank as u8, file as u8);
+                    squares[usize::from(sq)] = Piece::from_char(ch);
+                    file += 1;
+                }
+            }
+        }
+
+        // Field 2: side to move
+        let side_to_move = match parts[1] {
+            "w" => Color::White,
+            "b" => Color::Black,
+            _ => return Err(format!("Invalid side to move: '{}'", parts[1])),
+        };
+
+        // FIeld 3: castling rights
+        let mut castling_rights = 0u8;
+        if parts[2] != "-" {
+            for ch in parts[2].chars() {
+                castling_rights |= match ch {
+                    'K' => CASTLE_WK,
+                    'Q' => CASTLE_WQ,
+                    'k' => CASTLE_BK,
+                    'q' => CASTLE_BQ,
+                    _ => 0,
+                };
+            }
+        }
     }
 }
