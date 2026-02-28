@@ -189,6 +189,7 @@ mod tests {
     // -------------------------------------------------------------------------
     // Square arithmetic
     // -------------------------------------------------------------------------
+    //
 
     #[test]
     fn test_rank() {
@@ -215,6 +216,22 @@ mod tests {
         assert_eq!(Square::new(7, 0), Square(56)); // a8
         assert_eq!(Square::new(7, 7), Square(63)); // h8
         assert_eq!(Square::new(3, 4), Square(28)); // e4
+    }
+
+    #[test]
+    fn test_square_arithmetic() {
+        assert_eq!(Square::new(0, 0), Square(0)); // a1
+        assert_eq!(Square::new(7, 7), Square(63)); // h8
+        assert_eq!(Square(63).rank(), 7);
+        assert_eq!(Square(63).file(), 7);
+    }
+
+    #[test]
+    fn test_sq_parse() {
+        assert_eq!(Square::parse("a1"), Some(Square(0)));
+        assert_eq!(Square::parse("e4"), Some(Square(28)));
+        assert_eq!(Square::parse("h8"), Some(Square(63)));
+        assert_eq!(Square::parse("z9"), None);
     }
 
     /// rank() and file() must invert Square::new for all 64 squares.
